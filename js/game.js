@@ -4,35 +4,48 @@ import { Renderer } from './renderer.js';
 import { GameMap, CELL } from './map.js';
 import { Snake, DIR } from './snake.js';
 import { updateAI } from './ai.js';
+import { setupUI, showEndScreen } from './ui.js';
 
 const canvas = document.getElementById('game');
 const renderer = new Renderer(canvas);
-const gameMap = new GameMap();
-
-const player = new Snake({
-  id: 0,
-  floor: 0,
-  col: Math.floor(CONFIG.GRID_COLS / 2),
-  row: Math.floor(CONFIG.GRID_ROWS / 2),
-  direction: DIR.RIGHT,
-  energy: CONFIG.PLAYER_START_ENERGY,
-  color: '#4fc3f7',
-  isPlayer: true,
-});
-
-document.addEventListener('keydown', (e) => {
-  switch (e.key) {
-    case 'ArrowUp':    case 'w': player.setDirection(DIR.UP); break;
-    case 'ArrowDown':  case 's': player.setDirection(DIR.DOWN); break;
-    case 'ArrowLeft':  case 'a': player.setDirection(DIR.LEFT); break;
-    case 'ArrowRight': case 'd': player.setDirection(DIR.RIGHT); break;
-  }
-});
 
 const AI_COLORS = ['#ff6b6b','#ffd93d','#6bcb77','#a855f7','#fb923c','#f472b6','#38bdf8','#34d399','#facc15'];
 const ALL_DIRS = [DIR.UP, DIR.DOWN, DIR.LEFT, DIR.RIGHT];
 
-function spawnAISnakes() {
+let gameState = {
+  phase: 'start', // 'start' | 'playing' | 'paused' | 'won' | 'lost'
+  gameMap: null,
+  player: null,
+  snakes: [],
+  killedBy: null,
+};
+
+function initGame(smartCount) {
+  const gameMap = new GameMap();
+  const player = new Snake({
+    id: 0,
+    floor: 0,
+    col: Math.floor(CONFIG.GRID_COLS / 2),
+    row: Math.floor(CONFIG.GRID_ROWS / 2),
+    direction: DIR.RIGHT,
+    energy: CONFIG.PLAYER_START_ENERGY,
+    color: '#4fc3f7',
+    isPlayer: true,
+  });
+
+  const aiSnakes = spawnAISnakes(gameMap, player, smartCount);
+  const snakes = [player, ...aiSnakes];
+
+  gameState = {
+    phase: 'playing',
+    gameMap,
+    player,
+    snakes,
+    killedBy: null,
+  };
+}
+
+function spawnAISnakes(gameMap, player, smartCount) {
   const aiSnakes = [];
   const occupied = new Set();
 
@@ -70,7 +83,7 @@ function spawnAISnakes() {
       energy,
       color: AI_COLORS[i],
       isPlayer: false,
-      aiType: 'dumb',
+      aiType: i < smartCount ? 'smart' : 'dumb',
     });
 
     // Mark all segments as occupied
@@ -83,7 +96,25 @@ function spawnAISnakes() {
   return aiSnakes;
 }
 
+// Keyboard input
+document.addEventListener('keydown', (e) => {
+  if (e.key === ' ') {
+    if (gameState.phase === 'playing') gameState.phase = 'paused';
+    else if (gameState.phase === 'paused') gameState.phase = 'playing';
+    return;
+  }
+  if (gameState.phase !== 'playing') return;
+  const { player } = gameState;
+  switch (e.key) {
+    case 'ArrowUp':    case 'w': player.setDirection(DIR.UP); break;
+    case 'ArrowDown':  case 's': player.setDirection(DIR.DOWN); break;
+    case 'ArrowLeft':  case 'a': player.setDirection(DIR.LEFT); break;
+    case 'ArrowRight': case 'd': player.setDirection(DIR.RIGHT); break;
+  }
+});
+
 function checkCollisions() {
+  const { snakes } = gameState;
   for (const attacker of snakes) {
     if (!attacker.alive) continue;
     const head = attacker.head;
@@ -99,11 +130,17 @@ function checkCollisions() {
             target.alive = false;
           } else if (attacker.energy < target.energy) {
             // Die
+            if (attacker.isPlayer) {
+              gameState.killedBy = { id: target.id, energy: target.energy };
+            }
             attacker.alive = false;
           } else {
             // Equal energy: head-to-head = both die, head-to-body = ignore
             const isHeadToHead = (seg === target.segments[0]);
             if (isHeadToHead) {
+              if (attacker.isPlayer) {
+                gameState.killedBy = { id: target.id, energy: target.energy };
+              }
               attacker.alive = false;
               target.alive = false;
             }
@@ -116,18 +153,19 @@ function checkCollisions() {
 }
 
 function checkGameState() {
+  const { player } = gameState;
   if (!player.alive) return 'lost';
   if (player.energy >= CONFIG.ENERGY_TARGET) return 'won';
   return 'playing';
 }
 
-const snakes = [player, ...spawnAISnakes()];
-
 let lastTick = 0;
 const tickInterval = 1000 / CONFIG.TICK_RATE;
 
 function gameLoop(timestamp) {
-  if (timestamp - lastTick >= tickInterval) {
+  const { phase, gameMap, player, snakes } = gameState;
+
+  if (phase === 'playing' && timestamp - lastTick >= tickInterval) {
     lastTick = timestamp;
     for (const snake of snakes) {
       if (!snake.isPlayer && snake.alive) {
@@ -138,33 +176,60 @@ function gameLoop(timestamp) {
     checkCollisions();
     const state = checkGameState();
     if (state === 'lost') {
-      console.log('Game Over!');
+      gameState.phase = 'lost';
+      const kb = gameState.killedBy;
+      showEndScreen('Game Over!', `Eaten by Snake ${kb ? kb.id : '?'} (energy: ${kb ? kb.energy : '?'})`, '#ff6b6b', restartGame);
     }
     if (state === 'won') {
-      console.log('You Win!');
+      gameState.phase = 'won';
+      showEndScreen('You Win!', `You reached ${CONFIG.ENERGY_TARGET} energy!`, '#6bcb77', restartGame);
     }
   }
 
-  renderer.clear();
-  renderer.drawGrid();
-  const cs = CONFIG.CELL_SIZE;
-  for (let f = 0; f < 2; f++) {
-    const origin = renderer.getFloorOrigin(f);
-    for (let r = 0; r < CONFIG.GRID_ROWS; r++) {
-      for (let c = 0; c < CONFIG.GRID_COLS; c++) {
-        if (gameMap.getCell(f, c, r) === CELL.WALL) {
-          renderer.ctx.fillStyle = '#333355';
-          renderer.ctx.fillRect(origin.x + c * cs, origin.y + r * cs, cs, cs);
+  // Always render (except on start screen)
+  if (phase !== 'start') {
+    renderer.clear();
+    renderer.drawGrid();
+    const cs = CONFIG.CELL_SIZE;
+    for (let f = 0; f < 2; f++) {
+      const origin = renderer.getFloorOrigin(f);
+      for (let r = 0; r < CONFIG.GRID_ROWS; r++) {
+        for (let c = 0; c < CONFIG.GRID_COLS; c++) {
+          if (gameMap.getCell(f, c, r) === CELL.WALL) {
+            renderer.ctx.fillStyle = '#333355';
+            renderer.ctx.fillRect(origin.x + c * cs, origin.y + r * cs, cs, cs);
+          }
         }
       }
     }
+    renderer.drawStairs(gameMap.stairs);
+    for (const snake of snakes) {
+      if (snake.alive) renderer.drawSnake(snake);
+    }
+    renderer.drawHUD(player.energy, snakes.filter(s => s.alive).length);
+
+    if (phase === 'paused') {
+      renderer.ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      renderer.ctx.fillRect(0, 0, canvas.width, canvas.height);
+      renderer.ctx.fillStyle = '#fff';
+      renderer.ctx.font = 'bold 40px monospace';
+      renderer.ctx.textAlign = 'center';
+      renderer.ctx.fillText('PAUSED', canvas.width / 2, canvas.height / 2);
+      renderer.ctx.textAlign = 'start';
+    }
   }
-  renderer.drawStairs(gameMap.stairs);
-  for (const snake of snakes) {
-    if (snake.alive) renderer.drawSnake(snake);
-  }
-  renderer.drawHUD(player.energy, snakes.filter(s => s.alive).length);
+
   requestAnimationFrame(gameLoop);
 }
 
+function restartGame() {
+  document.getElementById('start-screen').style.display = 'flex';
+  gameState.phase = 'start';
+}
+
+// Init
+setupUI((smartCount) => {
+  initGame(smartCount);
+  lastTick = 0;
+});
 requestAnimationFrame(gameLoop);
