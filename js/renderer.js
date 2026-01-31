@@ -69,26 +69,43 @@ export class Renderer {
       this.ctx.fillRect(x, y, CONFIG.CELL_SIZE, CONFIG.CELL_SIZE);
       this.ctx.globalAlpha = 1;
       this.ctx.fillStyle = colors[s.pairId % colors.length];
-      this.ctx.font = '10px monospace';
-      this.ctx.fillText('S', x + 4, y + 12);
+      const label = s.targetFloor > s.floor ? 'UP' : 'DN';
+      this.ctx.font = '8px monospace';
+      this.ctx.fillText(label, x + 1, y + 12);
     }
   }
 
-  drawSnake(snake) {
+  drawSnake(snake, playerEnergy) {
     const cs = CONFIG.CELL_SIZE;
+
+    // Determine display color based on relative energy to player
+    let bodyColor, headColor;
+    if (snake.isPlayer || playerEnergy == null) {
+      bodyColor = snake.color + '99';
+      headColor = snake.color;
+    } else if (snake.energy < playerEnergy) {
+      // Weaker: greenish tint
+      bodyColor = '#6bcb7799';
+      headColor = '#6bcb77';
+    } else {
+      // Stronger or equal: reddish tint
+      bodyColor = '#ff6b6b99';
+      headColor = '#ff6b6b';
+    }
+
     for (let i = 1; i < snake.segments.length; i++) {
       const seg = snake.segments[i];
       const origin = this.getFloorOrigin(seg.floor);
-      this.ctx.fillStyle = snake.color + '99';
+      this.ctx.fillStyle = bodyColor;
       this.ctx.fillRect(origin.x + seg.col * cs + 1, origin.y + seg.row * cs + 1, cs - 2, cs - 2);
     }
     const head = snake.segments[0];
     const origin = this.getFloorOrigin(head.floor);
-    this.ctx.fillStyle = snake.color;
+    this.ctx.fillStyle = headColor;
     this.ctx.fillRect(origin.x + head.col * cs + 1, origin.y + head.row * cs + 1, cs - 2, cs - 2);
     this.ctx.fillStyle = '#000';
-    this.ctx.font = 'bold 9px monospace';
     const text = String(snake.energy);
+    this.ctx.font = text.length >= 3 ? 'bold 7px monospace' : 'bold 9px monospace';
     this.ctx.fillText(text, origin.x + head.col * cs + 2, origin.y + head.row * cs + 12);
   }
 }

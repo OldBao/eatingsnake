@@ -59,32 +59,41 @@ function spawnAISnakes(gameMap, player, smartCount) {
     const energy = CONFIG.AI_ENERGY_MIN + Math.floor(Math.random() * (CONFIG.AI_ENERGY_MAX - CONFIG.AI_ENERGY_MIN + 1));
     const direction = ALL_DIRS[Math.floor(Math.random() * ALL_DIRS.length)];
 
-    let col, row;
+    let col, row, snake;
     let attempts = 0;
+    let valid = false;
     do {
       col = 2 + Math.floor(Math.random() * (CONFIG.GRID_COLS - 4));
       row = 2 + Math.floor(Math.random() * (CONFIG.GRID_ROWS - 4));
       attempts++;
-    } while (
-      (!gameMap.isWalkable(floor, col, row) ||
-       gameMap.getStairAt(floor, col, row) ||
-       occupied.has(`${floor}-${col}-${row}`)) &&
-      attempts < 200
-    );
 
-    occupied.add(`${floor}-${col}-${row}`);
+      if (!gameMap.isWalkable(floor, col, row) ||
+          gameMap.getStairAt(floor, col, row) ||
+          occupied.has(`${floor}-${col}-${row}`)) {
+        continue;
+      }
 
-    const snake = new Snake({
-      id: i + 1,
-      floor,
-      col,
-      row,
-      direction,
-      energy,
-      color: AI_COLORS[i],
-      isPlayer: false,
-      aiType: i < smartCount ? 'smart' : 'dumb',
-    });
+      // Create tentative snake and verify ALL segments are valid
+      snake = new Snake({
+        id: i + 1,
+        floor,
+        col,
+        row,
+        direction,
+        energy,
+        color: AI_COLORS[i],
+        isPlayer: false,
+        aiType: i < smartCount ? 'smart' : 'dumb',
+      });
+
+      valid = snake.segments.every(seg =>
+        gameMap.isWalkable(seg.floor, seg.col, seg.row) &&
+        !gameMap.getStairAt(seg.floor, seg.col, seg.row) &&
+        !occupied.has(`${seg.floor}-${seg.col}-${seg.row}`)
+      );
+    } while (!valid && attempts < 200);
+
+    if (!valid) continue; // skip this snake if no valid position found
 
     // Mark all segments as occupied
     for (const seg of snake.segments) {
@@ -204,7 +213,7 @@ function gameLoop(timestamp) {
     }
     renderer.drawStairs(gameMap.stairs);
     for (const snake of snakes) {
-      if (snake.alive) renderer.drawSnake(snake);
+      if (snake.alive) renderer.drawSnake(snake, player.energy);
     }
     renderer.drawHUD(player.energy, snakes.filter(s => s.alive).length);
 

@@ -69,9 +69,17 @@ export class Snake {
       return;
     }
 
+    // Self-collision: check if new head hits own body
+    // (excluding tail segment that will be removed this tick)
+    const targetLen = this.calcSegmentCount();
+    const bodyToCheck = this.segments.slice(0, Math.min(this.segments.length, targetLen) - 1);
+    if (bodyToCheck.some(s => s.floor === newFloor && s.col === newCol && s.row === newRow)) {
+      this.alive = false;
+      return;
+    }
+
     this.segments.unshift({ floor: newFloor, col: newCol, row: newRow });
 
-    const targetLen = this.calcSegmentCount();
     while (this.segments.length > targetLen) {
       this.segments.pop();
     }
