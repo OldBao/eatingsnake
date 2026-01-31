@@ -1,0 +1,94 @@
+// js/renderer.js
+import { CONFIG } from './config.js';
+
+export class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    const floorW = CONFIG.GRID_COLS * CONFIG.CELL_SIZE;
+    const floorH = CONFIG.GRID_ROWS * CONFIG.CELL_SIZE;
+    canvas.width = floorW * 2 + CONFIG.FLOOR_GAP;
+    canvas.height = floorH + 60;
+    this.floorW = floorW;
+    this.floorH = floorH;
+    this.hudH = 60;
+  }
+
+  clear() {
+    this.ctx.fillStyle = '#1a1a2e';
+    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  getFloorOrigin(floor) {
+    const x = floor === 0 ? 0 : this.floorW + CONFIG.FLOOR_GAP;
+    return { x, y: this.hudH };
+  }
+
+  drawGrid() {
+    for (let f = 0; f < 2; f++) {
+      const origin = this.getFloorOrigin(f);
+      this.ctx.fillStyle = f === 0 ? '#16213e' : '#1a1a2e';
+      this.ctx.fillRect(origin.x, origin.y, this.floorW, this.floorH);
+      this.ctx.strokeStyle = '#ffffff10';
+      this.ctx.lineWidth = 0.5;
+      for (let c = 0; c <= CONFIG.GRID_COLS; c++) {
+        const x = origin.x + c * CONFIG.CELL_SIZE;
+        this.ctx.beginPath();
+        this.ctx.moveTo(x, origin.y);
+        this.ctx.lineTo(x, origin.y + this.floorH);
+        this.ctx.stroke();
+      }
+      for (let r = 0; r <= CONFIG.GRID_ROWS; r++) {
+        const y = origin.y + r * CONFIG.CELL_SIZE;
+        this.ctx.beginPath();
+        this.ctx.moveTo(origin.x, y);
+        this.ctx.lineTo(origin.x + this.floorW, y);
+        this.ctx.stroke();
+      }
+      this.ctx.fillStyle = '#ffffff80';
+      this.ctx.font = '12px monospace';
+      this.ctx.fillText(f === 0 ? 'Floor 1' : 'Floor 2', origin.x + 5, origin.y + 15);
+    }
+  }
+
+  drawHUD(playerEnergy, snakesRemaining) {
+    this.ctx.fillStyle = '#e0e0e0';
+    this.ctx.font = 'bold 16px monospace';
+    this.ctx.fillText(`Energy: ${playerEnergy} / ${CONFIG.ENERGY_TARGET}`, 10, 25);
+    this.ctx.fillText(`Snakes: ${snakesRemaining}`, 10, 45);
+  }
+
+  drawStairs(stairs) {
+    const colors = ['#ff6b6b', '#ffd93d', '#6bcb77'];
+    for (const s of stairs) {
+      const origin = this.getFloorOrigin(s.floor);
+      const x = origin.x + s.col * CONFIG.CELL_SIZE;
+      const y = origin.y + s.row * CONFIG.CELL_SIZE;
+      this.ctx.fillStyle = colors[s.pairId % colors.length];
+      this.ctx.globalAlpha = 0.4;
+      this.ctx.fillRect(x, y, CONFIG.CELL_SIZE, CONFIG.CELL_SIZE);
+      this.ctx.globalAlpha = 1;
+      this.ctx.fillStyle = colors[s.pairId % colors.length];
+      this.ctx.font = '10px monospace';
+      this.ctx.fillText('S', x + 4, y + 12);
+    }
+  }
+
+  drawSnake(snake) {
+    const cs = CONFIG.CELL_SIZE;
+    for (let i = 1; i < snake.segments.length; i++) {
+      const seg = snake.segments[i];
+      const origin = this.getFloorOrigin(seg.floor);
+      this.ctx.fillStyle = snake.color + '99';
+      this.ctx.fillRect(origin.x + seg.col * cs + 1, origin.y + seg.row * cs + 1, cs - 2, cs - 2);
+    }
+    const head = snake.segments[0];
+    const origin = this.getFloorOrigin(head.floor);
+    this.ctx.fillStyle = snake.color;
+    this.ctx.fillRect(origin.x + head.col * cs + 1, origin.y + head.row * cs + 1, cs - 2, cs - 2);
+    this.ctx.fillStyle = '#000';
+    this.ctx.font = 'bold 9px monospace';
+    const text = String(snake.energy);
+    this.ctx.fillText(text, origin.x + head.col * cs + 2, origin.y + head.row * cs + 12);
+  }
+}
