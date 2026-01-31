@@ -83,7 +83,7 @@ function spawnAISnakes() {
   return aiSnakes;
 }
 
-function checkCollisions(snakes) {
+function checkCollisions() {
   for (const attacker of snakes) {
     if (!attacker.alive) continue;
     const head = attacker.head;
@@ -115,7 +115,7 @@ function checkCollisions(snakes) {
   }
 }
 
-function checkGameState(player, snakes) {
+function checkGameState() {
   if (!player.alive) return 'lost';
   if (player.energy >= CONFIG.ENERGY_TARGET) return 'won';
   return 'playing';
@@ -135,8 +135,8 @@ function gameLoop(timestamp) {
       }
       snake.move(gameMap);
     }
-    checkCollisions(snakes);
-    const state = checkGameState(player, snakes);
+    checkCollisions();
+    const state = checkGameState();
     if (state === 'lost') {
       console.log('Game Over!');
     }

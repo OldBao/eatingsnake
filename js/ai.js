@@ -1,6 +1,5 @@
 // js/ai.js
 import { DIR } from './snake.js';
-import { CONFIG } from './config.js';
 
 const ALL_DIRS = [DIR.UP, DIR.DOWN, DIR.LEFT, DIR.RIGHT];
 
