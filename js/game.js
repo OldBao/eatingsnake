@@ -83,6 +83,44 @@ function spawnAISnakes() {
   return aiSnakes;
 }
 
+function checkCollisions(snakes) {
+  for (const attacker of snakes) {
+    if (!attacker.alive) continue;
+    const head = attacker.head;
+
+    for (const target of snakes) {
+      if (target === attacker || !target.alive) continue;
+
+      for (const seg of target.segments) {
+        if (seg.floor === head.floor && seg.col === head.col && seg.row === head.row) {
+          if (attacker.energy > target.energy) {
+            // Eat: absorb energy
+            attacker.energy += target.energy;
+            target.alive = false;
+          } else if (attacker.energy < target.energy) {
+            // Die
+            attacker.alive = false;
+          } else {
+            // Equal energy: head-to-head = both die, head-to-body = ignore
+            const isHeadToHead = (seg === target.segments[0]);
+            if (isHeadToHead) {
+              attacker.alive = false;
+              target.alive = false;
+            }
+          }
+          break;
+        }
+      }
+    }
+  }
+}
+
+function checkGameState(player, snakes) {
+  if (!player.alive) return 'lost';
+  if (player.energy >= CONFIG.ENERGY_TARGET) return 'won';
+  return 'playing';
+}
+
 const snakes = [player, ...spawnAISnakes()];
 
 let lastTick = 0;
@@ -96,6 +134,14 @@ function gameLoop(timestamp) {
         updateAI(snake, gameMap, snakes);
       }
       snake.move(gameMap);
+    }
+    checkCollisions(snakes);
+    const state = checkGameState(player, snakes);
+    if (state === 'lost') {
+      console.log('Game Over!');
+    }
+    if (state === 'won') {
+      console.log('You Win!');
     }
   }
 
