@@ -3,6 +3,7 @@ import { CONFIG } from './config.js';
 import { Renderer } from './renderer.js';
 import { GameMap, CELL } from './map.js';
 import { Snake, DIR } from './snake.js';
+import { updateAI } from './ai.js';
 
 const canvas = document.getElementById('game');
 const renderer = new Renderer(canvas);
@@ -28,7 +29,61 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-const snakes = [player];
+const AI_COLORS = ['#ff6b6b','#ffd93d','#6bcb77','#a855f7','#fb923c','#f472b6','#38bdf8','#34d399','#facc15'];
+const ALL_DIRS = [DIR.UP, DIR.DOWN, DIR.LEFT, DIR.RIGHT];
+
+function spawnAISnakes() {
+  const aiSnakes = [];
+  const occupied = new Set();
+
+  // Mark player segments as occupied
+  for (const seg of player.segments) {
+    occupied.add(`${seg.floor}-${seg.col}-${seg.row}`);
+  }
+
+  for (let i = 0; i < 9; i++) {
+    const floor = i < 5 ? 0 : 1;
+    const energy = CONFIG.AI_ENERGY_MIN + Math.floor(Math.random() * (CONFIG.AI_ENERGY_MAX - CONFIG.AI_ENERGY_MIN + 1));
+    const direction = ALL_DIRS[Math.floor(Math.random() * ALL_DIRS.length)];
+
+    let col, row;
+    let attempts = 0;
+    do {
+      col = 2 + Math.floor(Math.random() * (CONFIG.GRID_COLS - 4));
+      row = 2 + Math.floor(Math.random() * (CONFIG.GRID_ROWS - 4));
+      attempts++;
+    } while (
+      (!gameMap.isWalkable(floor, col, row) ||
+       gameMap.getStairAt(floor, col, row) ||
+       occupied.has(`${floor}-${col}-${row}`)) &&
+      attempts < 200
+    );
+
+    occupied.add(`${floor}-${col}-${row}`);
+
+    const snake = new Snake({
+      id: i + 1,
+      floor,
+      col,
+      row,
+      direction,
+      energy,
+      color: AI_COLORS[i],
+      isPlayer: false,
+      aiType: 'dumb',
+    });
+
+    // Mark all segments as occupied
+    for (const seg of snake.segments) {
+      occupied.add(`${seg.floor}-${seg.col}-${seg.row}`);
+    }
+
+    aiSnakes.push(snake);
+  }
+  return aiSnakes;
+}
+
+const snakes = [player, ...spawnAISnakes()];
 
 let lastTick = 0;
 const tickInterval = 1000 / CONFIG.TICK_RATE;
@@ -37,6 +92,9 @@ function gameLoop(timestamp) {
   if (timestamp - lastTick >= tickInterval) {
     lastTick = timestamp;
     for (const snake of snakes) {
+      if (!snake.isPlayer && snake.alive) {
+        updateAI(snake, gameMap, snakes);
+      }
       snake.move(gameMap);
     }
   }
