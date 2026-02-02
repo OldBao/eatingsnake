@@ -37,4 +37,10 @@ export const CONFIG = {
   POISON_DURATION_TICKS: 96,       // ~12 seconds at tick rate 8
   TRAP_COUNT: 3,
   TRAP_FREEZE_TICKS: 2,
+  EVENT_INTERVAL_TICKS_MIN: 240,  // 30 seconds at tick rate 8
+  EVENT_INTERVAL_TICKS_MAX: 360,  // 45 seconds
+  EVENT_ENERGY_STORM_TICKS: 80,   // 10 seconds
+  EVENT_PREDATOR_FRENZY_TICKS: 80,
+  EVENT_STAIR_COLLAPSE_TICKS: 120, // 15 seconds
+  EVENT_BOUNTY_HUNT_TICKS: 160,    // 20 seconds
 };

@@ -243,6 +243,45 @@ export class Renderer {
     }
   }
 
+  drawEventBanner(event) {
+    if (!event) return;
+    this.ctx.save();
+    this.ctx.textAlign = 'center';
+    this.ctx.font = 'bold 18px monospace';
+    this.ctx.fillStyle = event.color;
+    const cx = this.canvas.width / 2;
+    this.ctx.fillText(event.label, cx, this.hudH - 5);
+    // Countdown bar
+    const barW = 200;
+    const pct = event.ticksLeft / event.duration;
+    this.ctx.fillStyle = '#333';
+    this.ctx.fillRect(cx - barW / 2, this.hudH - 2, barW, 4);
+    this.ctx.fillStyle = event.color;
+    this.ctx.fillRect(cx - barW / 2, this.hudH - 2, barW * pct, 4);
+    this.ctx.textAlign = 'start';
+    this.ctx.restore();
+  }
+
+  drawBountyGlow(snakes, bountyId) {
+    if (bountyId == null) return;
+    const cs = CONFIG.CELL_SIZE;
+    for (const snake of snakes) {
+      if (!snake.alive || snake.id !== bountyId) continue;
+      const head = snake.segments[0];
+      const origin = this.getFloorOrigin(head.floor);
+      const cx = origin.x + head.col * cs + cs / 2;
+      const cy = origin.y + head.row * cs + cs / 2;
+      this.ctx.save();
+      this.ctx.strokeStyle = '#ffd93d';
+      this.ctx.lineWidth = 2;
+      this.ctx.globalAlpha = 0.6 + 0.4 * Math.sin(Date.now() / 150);
+      this.ctx.beginPath();
+      this.ctx.arc(cx, cy, cs * 0.8, 0, Math.PI * 2);
+      this.ctx.stroke();
+      this.ctx.restore();
+    }
+  }
+
   drawControlsHint(elapsed) {
     if (elapsed >= CONFIG.CONTROLS_HINT_MS) return;
     const remaining = CONFIG.CONTROLS_HINT_MS - elapsed;

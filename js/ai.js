@@ -126,8 +126,8 @@ export function smartAI(snake, gameMap, allSnakes, items) {
   dumbAI(snake, gameMap, allSnakes);
 }
 
-export function updateAI(snake, gameMap, allSnakes, items) {
-  if (snake.aiType === 'smart') {
+export function updateAI(snake, gameMap, allSnakes, items, frenzy) {
+  if (snake.aiType === 'smart' || frenzy) {
     smartAI(snake, gameMap, allSnakes, items);
   } else {
     dumbAI(snake, gameMap, allSnakes);

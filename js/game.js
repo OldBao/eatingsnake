@@ -7,6 +7,7 @@ import { updateAI } from './ai.js';
 import { setupUI, showEndScreen } from './ui.js';
 import { ItemManager } from './items.js';
 import { HazardManager } from './hazards.js';
+import { EventManager } from './events.js';
 
 const canvas = document.getElementById('game');
 const renderer = new Renderer(canvas);
@@ -44,6 +45,8 @@ function initGame(smartCount) {
   const hazardManager = new HazardManager();
   hazardManager.init(gameMap, snakes);
 
+  const eventManager = new EventManager();
+
   gameState = {
     phase: 'playing',
     gameMap,
@@ -54,6 +57,7 @@ function initGame(smartCount) {
     startTime: Date.now(),
     itemManager,
     hazardManager,
+    eventManager,
   };
 }
 
@@ -152,7 +156,9 @@ function checkCollisions() {
       for (const seg of target.segments) {
         if (seg.floor === head.floor && seg.col === head.col && seg.row === head.row) {
           if (attacker.energy > target.energy) {
-            attacker.energy += target.energy;
+            const bountyId = gameState.eventManager.getBountyId();
+            const bountyBonus = (bountyId != null && target.id === bountyId) ? target.energy : 0;
+            attacker.energy += target.energy + bountyBonus;
             if (target.isPlayer) {
               gameState.killedBy = { id: attacker.id, energy: attacker.energy, color: attacker.color };
             }
@@ -208,7 +214,7 @@ function gameLoop(timestamp) {
     lastTick = timestamp;
     for (const snake of snakes) {
       if (!snake.isPlayer && snake.alive) {
-        updateAI(snake, gameMap, snakes, gameState.itemManager.items);
+        updateAI(snake, gameMap, snakes, gameState.itemManager.items, gameState.eventManager.isPredatorFrenzy());
       }
       snake.move(gameMap);
     }
@@ -218,9 +224,10 @@ function gameLoop(timestamp) {
       if (snake.alive) snake.tickAbility();
     }
     const collected = gameState.itemManager.checkCollection(gameState.snakes);
+    const isStorm = gameState.eventManager.isEnergyStorm();
     for (const { snake, item } of collected) {
       if (item.type === 'food') {
-        snake.energy += item.value;
+        snake.energy += isStorm ? item.value * 2 : item.value;
       } else if (item.type === 'speed' && snake.isPlayer) {
         snake.ability = { type: 'speed', usesLeft: CONFIG.ABILITY_DASH_MAX_USES, cooldown: 0, duration: CONFIG.ABILITY_DASH_DURATION_TICKS };
       } else if (item.type === 'shield' && snake.isPlayer) {
@@ -238,6 +245,7 @@ function gameLoop(timestamp) {
     }
     gameState.itemManager.update(gameState.gameMap, gameState.snakes, null);
     gameState.hazardManager.update(gameState.gameMap, gameState.snakes, null);
+    gameState.eventManager.update(gameState.gameMap, gameState.snakes);
     const state = checkGameState();
     if (state === 'lost') {
       gameState.phase = 'lost';
@@ -275,6 +283,8 @@ function gameLoop(timestamp) {
     }
     renderer.drawHUD(player.energy, snakes.filter(s => s.alive).length, player.ability);
     if (player.shieldActive) renderer.drawShieldEffect(player);
+    renderer.drawBountyGlow(snakes, gameState.eventManager.getBountyId());
+    renderer.drawEventBanner(gameState.eventManager.currentEvent);
     renderer.drawControlsHint(Date.now() - gameState.startTime);
 
     if (phase === 'paused') {
