@@ -47,7 +47,7 @@ export class Renderer {
       }
       this.ctx.fillStyle = '#ffffff80';
       this.ctx.font = '12px monospace';
-      this.ctx.fillText(f === 0 ? 'Floor 1' : 'Floor 2', origin.x + 5, origin.y + 15);
+      this.ctx.fillText(f === 0 ? 'Floor 1 (Up)' : 'Floor 2 (Down)', origin.x + 5, origin.y + 15);
     }
   }
 

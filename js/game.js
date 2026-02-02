@@ -134,24 +134,31 @@ function checkCollisions() {
       for (const seg of target.segments) {
         if (seg.floor === head.floor && seg.col === head.col && seg.row === head.row) {
           if (attacker.energy > target.energy) {
-            // Eat: absorb energy
             attacker.energy += target.energy;
+            if (target.isPlayer) {
+              gameState.killedBy = { id: attacker.id, energy: attacker.energy, color: attacker.color };
+            }
             target.alive = false;
           } else if (attacker.energy < target.energy) {
-            // Die
+            target.energy += attacker.energy;
             if (attacker.isPlayer) {
-              gameState.killedBy = { id: target.id, energy: target.energy };
+              gameState.killedBy = { id: target.id, energy: target.energy, color: target.color };
             }
             attacker.alive = false;
           } else {
-            // Equal energy: head-to-head = both die, head-to-body = ignore
             const isHeadToHead = (seg === target.segments[0]);
             if (isHeadToHead) {
-              if (attacker.isPlayer) {
-                gameState.killedBy = { id: target.id, energy: target.energy };
+              const prevEnergy = attacker.energy;
+              attacker.energy = Math.floor(attacker.energy * 0.5);
+              target.energy = Math.floor(target.energy * 0.5);
+              if (attacker.energy <= 0) {
+                if (attacker.isPlayer) gameState.killedBy = { id: target.id, energy: prevEnergy, color: target.color };
+                attacker.alive = false;
               }
-              attacker.alive = false;
-              target.alive = false;
+              if (target.energy <= 0) {
+                if (target.isPlayer) gameState.killedBy = { id: attacker.id, energy: prevEnergy, color: attacker.color };
+                target.alive = false;
+              }
             }
           }
           break;
@@ -162,9 +169,14 @@ function checkCollisions() {
 }
 
 function checkGameState() {
-  const { player } = gameState;
+  const { player, snakes } = gameState;
   if (!player.alive) return 'lost';
   if (player.energy >= CONFIG.ENERGY_TARGET) return 'won';
+  const winner = snakes.find(s => !s.isPlayer && s.alive && s.energy >= CONFIG.ENERGY_TARGET);
+  if (winner) {
+    gameState.killedBy = { id: winner.id, energy: winner.energy, color: winner.color };
+    return 'lost';
+  }
   return 'playing';
 }
 
