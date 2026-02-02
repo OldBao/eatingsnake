@@ -262,6 +262,50 @@ export class Renderer {
     this.ctx.restore();
   }
 
+  drawZoneWarning(zoneInset, zoneTick) {
+    const cs = CONFIG.CELL_SIZE;
+    const maxInset = Math.floor((CONFIG.GRID_COLS - CONFIG.ZONE_MIN_SIZE) / 2);
+    if (zoneTick < CONFIG.ZONE_GRACE_TICKS || zoneInset >= maxInset) return;
+
+    const ticksSinceGrace = zoneTick - CONFIG.ZONE_GRACE_TICKS;
+    const ticksUntilShrink = CONFIG.ZONE_SHRINK_INTERVAL_TICKS - (ticksSinceGrace % CONFIG.ZONE_SHRINK_INTERVAL_TICKS);
+
+    // Draw subtle red border at current zone edge
+    for (let f = 0; f < 2; f++) {
+      const origin = this.getFloorOrigin(f);
+      this.ctx.save();
+      this.ctx.strokeStyle = '#ff4444';
+      this.ctx.lineWidth = 2;
+      this.ctx.globalAlpha = 0.4;
+      const x = origin.x + zoneInset * cs;
+      const y = origin.y + zoneInset * cs;
+      const w = (CONFIG.GRID_COLS - 2 * zoneInset) * cs;
+      const h = (CONFIG.GRID_ROWS - 2 * zoneInset) * cs;
+      this.ctx.strokeRect(x, y, w, h);
+      this.ctx.restore();
+    }
+
+    // Pulsing red warning when shrink is imminent
+    if (ticksUntilShrink <= CONFIG.ZONE_WARNING_TICKS) {
+      const nextInset = zoneInset;
+      for (let f = 0; f < 2; f++) {
+        const origin = this.getFloorOrigin(f);
+        this.ctx.save();
+        this.ctx.globalAlpha = 0.2 + 0.2 * Math.sin(Date.now() / 100);
+        this.ctx.fillStyle = '#ff0000';
+        // Top row
+        this.ctx.fillRect(origin.x + nextInset * cs, origin.y + nextInset * cs, (CONFIG.GRID_COLS - 2 * nextInset) * cs, cs);
+        // Bottom row
+        this.ctx.fillRect(origin.x + nextInset * cs, origin.y + (CONFIG.GRID_ROWS - 1 - nextInset) * cs, (CONFIG.GRID_COLS - 2 * nextInset) * cs, cs);
+        // Left col
+        this.ctx.fillRect(origin.x + nextInset * cs, origin.y + nextInset * cs, cs, (CONFIG.GRID_ROWS - 2 * nextInset) * cs);
+        // Right col
+        this.ctx.fillRect(origin.x + (CONFIG.GRID_COLS - 1 - nextInset) * cs, origin.y + nextInset * cs, cs, (CONFIG.GRID_ROWS - 2 * nextInset) * cs);
+        this.ctx.restore();
+      }
+    }
+  }
+
   drawBountyGlow(snakes, bountyId) {
     if (bountyId == null) return;
     const cs = CONFIG.CELL_SIZE;

@@ -43,4 +43,8 @@ export const CONFIG = {
   EVENT_PREDATOR_FRENZY_TICKS: 80,
   EVENT_STAIR_COLLAPSE_TICKS: 120, // 15 seconds
   EVENT_BOUNTY_HUNT_TICKS: 160,    // 20 seconds
+  ZONE_GRACE_TICKS: 480,           // 60 seconds before shrinking starts
+  ZONE_SHRINK_INTERVAL_TICKS: 120, // 15 seconds between shrinks
+  ZONE_MIN_SIZE: 15,               // stop shrinking at 15x15
+  ZONE_WARNING_TICKS: 16,          // 2-second warning pulse before shrink
 };

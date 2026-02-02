@@ -58,6 +58,8 @@ function initGame(smartCount) {
     itemManager,
     hazardManager,
     eventManager,
+    zoneTick: 0,
+    zoneInset: 1, // starts at 1 since border walls already exist
   };
 }
 
@@ -243,8 +245,31 @@ function gameLoop(timestamp) {
         }
       }
     }
-    gameState.itemManager.update(gameState.gameMap, gameState.snakes, null);
-    gameState.hazardManager.update(gameState.gameMap, gameState.snakes, null);
+    // Zone shrinking
+    gameState.zoneTick++;
+    const maxInset = Math.floor((CONFIG.GRID_COLS - CONFIG.ZONE_MIN_SIZE) / 2);
+    if (gameState.zoneTick >= CONFIG.ZONE_GRACE_TICKS && gameState.zoneInset < maxInset) {
+      const ticksSinceGrace = gameState.zoneTick - CONFIG.ZONE_GRACE_TICKS;
+      if (ticksSinceGrace > 0 && ticksSinceGrace % CONFIG.ZONE_SHRINK_INTERVAL_TICKS === 0) {
+        gameState.gameMap.shrinkZone(gameState.zoneInset);
+        gameState.zoneInset++;
+        // Kill snakes whose head is now in a wall
+        for (const s of gameState.snakes) {
+          if (!s.alive) continue;
+          if (!gameState.gameMap.isWalkable(s.head.floor, s.head.col, s.head.row)) {
+            s.alive = false;
+          }
+        }
+      }
+    }
+    const safeZone = {
+      minCol: gameState.zoneInset,
+      maxCol: CONFIG.GRID_COLS - 1 - gameState.zoneInset,
+      minRow: gameState.zoneInset,
+      maxRow: CONFIG.GRID_ROWS - 1 - gameState.zoneInset,
+    };
+    gameState.itemManager.update(gameState.gameMap, gameState.snakes, safeZone);
+    gameState.hazardManager.update(gameState.gameMap, gameState.snakes, safeZone);
     gameState.eventManager.update(gameState.gameMap, gameState.snakes);
     const state = checkGameState();
     if (state === 'lost') {
@@ -283,6 +308,7 @@ function gameLoop(timestamp) {
     }
     renderer.drawHUD(player.energy, snakes.filter(s => s.alive).length, player.ability);
     if (player.shieldActive) renderer.drawShieldEffect(player);
+    renderer.drawZoneWarning(gameState.zoneInset, gameState.zoneTick);
     renderer.drawBountyGlow(snakes, gameState.eventManager.getBountyId());
     renderer.drawEventBanner(gameState.eventManager.currentEvent);
     renderer.drawControlsHint(Date.now() - gameState.startTime);
