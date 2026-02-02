@@ -126,6 +126,8 @@ document.addEventListener('keydown', (e) => {
     case 'ArrowDown':  case 's': player.setDirection(DIR.DOWN); break;
     case 'ArrowLeft':  case 'a': player.setDirection(DIR.LEFT); break;
     case 'ArrowRight': case 'd': player.setDirection(DIR.RIGHT); break;
+    case 'Shift': if (player.ability?.type === 'speed') player.activateDash(gameState.gameMap); break;
+    case 'q': case 'Q': if (player.ability?.type === 'shield') player.activateShield(); break;
   }
 });
 
@@ -139,6 +141,8 @@ function checkCollisions() {
     for (const target of snakes) {
       if (target === attacker || !target.alive) continue;
       if (graceActive && (attacker.isPlayer || target.isPlayer)) continue;
+      if (attacker.isPlayer && attacker.shieldActive) continue;
+      if (target.isPlayer && target.shieldActive) continue;
 
       for (const seg of target.segments) {
         if (seg.floor === head.floor && seg.col === head.col && seg.row === head.row) {
@@ -205,12 +209,27 @@ function gameLoop(timestamp) {
     }
     if (gameState.graceTicks > 0) gameState.graceTicks--;
     checkCollisions();
+    for (const snake of snakes) {
+      if (snake.alive) snake.tickAbility();
+    }
     const collected = gameState.itemManager.checkCollection(gameState.snakes);
     for (const { snake, item } of collected) {
       if (item.type === 'food') {
         snake.energy += item.value;
+      } else if (item.type === 'speed' && snake.isPlayer) {
+        snake.ability = { type: 'speed', usesLeft: CONFIG.ABILITY_DASH_MAX_USES, cooldown: 0, duration: CONFIG.ABILITY_DASH_DURATION_TICKS };
+      } else if (item.type === 'shield' && snake.isPlayer) {
+        snake.ability = { type: 'shield', usesLeft: 1, cooldown: 0, duration: 0 };
+      } else if (item.type === 'bomb') {
+        for (const s of gameState.snakes) {
+          if (s === snake || !s.alive) continue;
+          const dist = Math.abs(s.head.col - snake.head.col) + Math.abs(s.head.row - snake.head.row);
+          if (s.head.floor === snake.head.floor && dist <= CONFIG.ABILITY_BOMB_RADIUS) {
+            s.energy = Math.floor(s.energy * (1 - CONFIG.ABILITY_BOMB_DAMAGE));
+            if (s.energy <= 0) s.alive = false;
+          }
+        }
       }
-      // other item types handled in later tasks
     }
     gameState.itemManager.update(gameState.gameMap, gameState.snakes, null);
     const state = checkGameState();
@@ -247,7 +266,8 @@ function gameLoop(timestamp) {
     for (const snake of snakes) {
       if (snake.alive) renderer.drawSnake(snake, player.energy, graceActive);
     }
-    renderer.drawHUD(player.energy, snakes.filter(s => s.alive).length);
+    renderer.drawHUD(player.energy, snakes.filter(s => s.alive).length, player.ability);
+    if (player.shieldActive) renderer.drawShieldEffect(player);
     renderer.drawControlsHint(Date.now() - gameState.startTime);
 
     if (phase === 'paused') {

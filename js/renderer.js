@@ -51,11 +51,44 @@ export class Renderer {
     }
   }
 
-  drawHUD(playerEnergy, snakesRemaining) {
+  drawHUD(playerEnergy, snakesRemaining, ability) {
     this.ctx.fillStyle = '#e0e0e0';
     this.ctx.font = 'bold 16px monospace';
     this.ctx.fillText(`Energy: ${playerEnergy} / ${CONFIG.ENERGY_TARGET}`, 10, 25);
     this.ctx.fillText(`Snakes: ${snakesRemaining}`, 10, 45);
+
+    if (ability) {
+      const x = this.canvas.width - 180;
+      this.ctx.fillStyle = ability.type === 'speed' ? '#ffd93d' : '#38bdf8';
+      this.ctx.font = 'bold 14px monospace';
+      const label = ability.type === 'speed'
+        ? `Dash [Shift] x${ability.usesLeft}`
+        : `Shield [Q]`;
+      this.ctx.fillText(label, x, 25);
+      if (ability.cooldown > 0) {
+        this.ctx.fillStyle = '#555';
+        this.ctx.fillRect(x, 32, 120, 8);
+        const pct = 1 - ability.cooldown / CONFIG.ABILITY_DASH_COOLDOWN_TICKS;
+        this.ctx.fillStyle = '#ffd93d';
+        this.ctx.fillRect(x, 32, 120 * pct, 8);
+      }
+    }
+  }
+
+  drawShieldEffect(snake) {
+    const cs = CONFIG.CELL_SIZE;
+    const head = snake.segments[0];
+    const origin = this.getFloorOrigin(head.floor);
+    const cx = origin.x + head.col * cs + cs / 2;
+    const cy = origin.y + head.row * cs + cs / 2;
+    this.ctx.save();
+    this.ctx.strokeStyle = '#38bdf8';
+    this.ctx.lineWidth = 2;
+    this.ctx.globalAlpha = 0.6 + 0.4 * Math.sin(Date.now() / 100);
+    this.ctx.beginPath();
+    this.ctx.arc(cx, cy, cs * 0.7, 0, Math.PI * 2);
+    this.ctx.stroke();
+    this.ctx.restore();
   }
 
   drawStairs(stairs) {
@@ -187,7 +220,7 @@ export class Renderer {
     const alpha = remaining < 1000 ? remaining / 1000 : 1;
     this.ctx.save();
     this.ctx.globalAlpha = alpha * 0.7;
-    const text = 'WASD/Arrows: move | Space: pause';
+    const text = 'WASD/Arrows: move | Space: pause | Shift: dash | Q: shield';
     this.ctx.font = '12px monospace';
     const tw = this.ctx.measureText(text).width;
     const x = this.canvas.width / 2 - tw / 2 - 10;
