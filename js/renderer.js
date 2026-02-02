@@ -91,6 +91,35 @@ export class Renderer {
     this.ctx.restore();
   }
 
+  drawHazards(poisonZones, traps) {
+    const cs = CONFIG.CELL_SIZE;
+    // Poison zones: pulsing purple patches
+    for (const zone of poisonZones) {
+      const origin = this.getFloorOrigin(zone.floor);
+      this.ctx.save();
+      this.ctx.globalAlpha = 0.25 + 0.1 * Math.sin(Date.now() / 300);
+      this.ctx.fillStyle = '#a855f7';
+      this.ctx.fillRect(
+        origin.x + zone.col * cs,
+        origin.y + zone.row * cs,
+        zone.size * cs,
+        zone.size * cs
+      );
+      this.ctx.restore();
+    }
+    // Traps: small orange circles (deceptive, looks like food)
+    for (const trap of traps) {
+      if (!trap.active) continue;
+      const origin = this.getFloorOrigin(trap.floor);
+      const cx = origin.x + trap.col * cs + cs / 2;
+      const cy = origin.y + trap.row * cs + cs / 2;
+      this.ctx.beginPath();
+      this.ctx.arc(cx, cy, cs * 0.25, 0, Math.PI * 2);
+      this.ctx.fillStyle = '#fb923c';
+      this.ctx.fill();
+    }
+  }
+
   drawStairs(stairs) {
     const colors = ['#ff6b6b', '#ffd93d', '#6bcb77'];
     for (const s of stairs) {

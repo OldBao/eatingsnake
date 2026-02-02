@@ -31,4 +31,10 @@ export const CONFIG = {
   ABILITY_SHIELD_COST: 30,
   ABILITY_BOMB_RADIUS: 4,
   ABILITY_BOMB_DAMAGE: 0.25,        // 25% energy loss
+  POISON_ZONE_COUNT: 2,
+  POISON_ZONE_SIZE: 3,
+  POISON_DAMAGE_PER_TICK: 5,
+  POISON_DURATION_TICKS: 96,       // ~12 seconds at tick rate 8
+  TRAP_COUNT: 3,
+  TRAP_FREEZE_TICKS: 2,
 };

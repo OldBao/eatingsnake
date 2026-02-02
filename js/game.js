@@ -6,6 +6,7 @@ import { Snake, DIR } from './snake.js';
 import { updateAI } from './ai.js';
 import { setupUI, showEndScreen } from './ui.js';
 import { ItemManager } from './items.js';
+import { HazardManager } from './hazards.js';
 
 const canvas = document.getElementById('game');
 const renderer = new Renderer(canvas);
@@ -40,6 +41,9 @@ function initGame(smartCount) {
   const itemManager = new ItemManager();
   itemManager.initItems(gameMap, snakes, CONFIG.ITEM_MAX_COUNT);
 
+  const hazardManager = new HazardManager();
+  hazardManager.init(gameMap, snakes);
+
   gameState = {
     phase: 'playing',
     gameMap,
@@ -49,6 +53,7 @@ function initGame(smartCount) {
     graceTicks: CONFIG.GRACE_PERIOD_TICKS,
     startTime: Date.now(),
     itemManager,
+    hazardManager,
   };
 }
 
@@ -232,6 +237,7 @@ function gameLoop(timestamp) {
       }
     }
     gameState.itemManager.update(gameState.gameMap, gameState.snakes, null);
+    gameState.hazardManager.update(gameState.gameMap, gameState.snakes, null);
     const state = checkGameState();
     if (state === 'lost') {
       gameState.phase = 'lost';
@@ -261,6 +267,7 @@ function gameLoop(timestamp) {
       }
     }
     renderer.drawStairs(gameMap.stairs);
+    renderer.drawHazards(gameState.hazardManager.poisonZones, gameState.hazardManager.traps);
     renderer.drawItems(gameState.itemManager.items);
     const graceActive = gameState.graceTicks > 0;
     for (const snake of snakes) {
