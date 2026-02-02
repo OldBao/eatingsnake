@@ -343,4 +343,65 @@ export class Renderer {
     this.ctx.fillText(text, x + 10, y + 2);
     this.ctx.restore();
   }
+
+  drawKillFeed(feed) {
+    if (feed.length === 0) return;
+    const now = Date.now();
+    this.ctx.save();
+    this.ctx.font = '11px monospace';
+    this.ctx.textAlign = 'right';
+    const x = this.canvas.width - 10;
+    for (let i = 0; i < feed.length; i++) {
+      const entry = feed[feed.length - 1 - i];
+      const age = now - entry.time;
+      const alpha = age > CONFIG.KILL_FEED_DURATION_MS - 1000
+        ? (CONFIG.KILL_FEED_DURATION_MS - age) / 1000
+        : 1;
+      const y = this.hudH + 20 + i * 18;
+      this.ctx.globalAlpha = alpha * 0.7;
+      this.ctx.fillStyle = '#000';
+      const tw = this.ctx.measureText(entry.text).width;
+      this.ctx.fillRect(x - tw - 10, y - 12, tw + 16, 16);
+      this.ctx.globalAlpha = alpha;
+      this.ctx.fillStyle = '#fff';
+      this.ctx.fillText(entry.text, x - 2, y);
+    }
+    this.ctx.textAlign = 'start';
+    this.ctx.restore();
+  }
+
+  drawDeathAnim(anim) {
+    const cs = CONFIG.CELL_SIZE;
+    const progress = anim.frame / CONFIG.DEATH_ANIM_FRAMES;
+    this.ctx.save();
+    this.ctx.globalAlpha = 1 - progress;
+    // Calculate center of segments
+    let cx = 0, cy = 0;
+    for (const seg of anim.segments) {
+      const origin = this.getFloorOrigin(seg.floor);
+      cx += origin.x + seg.col * cs + cs / 2;
+      cy += origin.y + seg.row * cs + cs / 2;
+    }
+    cx /= anim.segments.length;
+    cy /= anim.segments.length;
+    const scale = 1 - progress * 0.5;
+    for (const seg of anim.segments) {
+      const origin = this.getFloorOrigin(seg.floor);
+      const sx = origin.x + seg.col * cs + cs / 2;
+      const sy = origin.y + seg.row * cs + cs / 2;
+      // Move outward from center
+      const dx = sx - cx;
+      const dy = sy - cy;
+      const px = sx + dx * progress * 3;
+      const py = sy + dy * progress * 3;
+      this.ctx.fillStyle = anim.color;
+      this.ctx.fillRect(
+        px - cs * scale / 2,
+        py - cs * scale / 2,
+        cs * scale,
+        cs * scale
+      );
+    }
+    this.ctx.restore();
+  }
 }

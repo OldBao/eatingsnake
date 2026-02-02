@@ -47,4 +47,7 @@ export const CONFIG = {
   ZONE_SHRINK_INTERVAL_TICKS: 120, // 15 seconds between shrinks
   ZONE_MIN_SIZE: 15,               // stop shrinking at 15x15
   ZONE_WARNING_TICKS: 16,          // 2-second warning pulse before shrink
+  KILL_FEED_MAX: 5,
+  KILL_FEED_DURATION_MS: 3000,
+  DEATH_ANIM_FRAMES: 8,
 };

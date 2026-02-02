@@ -60,6 +60,8 @@ function initGame(smartCount) {
     eventManager,
     zoneTick: 0,
     zoneInset: 1, // starts at 1 since border walls already exist
+    killFeed: [],
+    deathAnims: [],
   };
 }
 
@@ -142,6 +144,22 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+function recordDeath(deadSnake, killerName, energyGained) {
+  gameState.deathAnims.push({
+    segments: deadSnake.segments.map(s => ({ ...s })),
+    color: deadSnake.color,
+    frame: 0,
+  });
+  const deadName = deadSnake.isPlayer ? 'You' : `Snake ${deadSnake.id}`;
+  const text = energyGained > 0
+    ? `${killerName} ate ${deadName} (+${energyGained})`
+    : `${deadName} died`;
+  gameState.killFeed.push({ text, time: Date.now() });
+  if (gameState.killFeed.length > CONFIG.KILL_FEED_MAX) {
+    gameState.killFeed.shift();
+  }
+}
+
 function checkCollisions() {
   const { snakes } = gameState;
   const graceActive = gameState.graceTicks > 0;
@@ -160,17 +178,22 @@ function checkCollisions() {
           if (attacker.energy > target.energy) {
             const bountyId = gameState.eventManager.getBountyId();
             const bountyBonus = (bountyId != null && target.id === bountyId) ? target.energy : 0;
-            attacker.energy += target.energy + bountyBonus;
+            const gained = target.energy + bountyBonus;
+            attacker.energy += gained;
             if (target.isPlayer) {
               gameState.killedBy = { id: attacker.id, energy: attacker.energy, color: attacker.color };
             }
             target.alive = false;
+            const killerName = attacker.isPlayer ? 'You' : `Snake ${attacker.id}`;
+            recordDeath(target, killerName, gained);
           } else if (attacker.energy < target.energy) {
             target.energy += attacker.energy;
             if (attacker.isPlayer) {
               gameState.killedBy = { id: target.id, energy: target.energy, color: target.color };
             }
             attacker.alive = false;
+            const killerName = target.isPlayer ? 'You' : `Snake ${target.id}`;
+            recordDeath(attacker, killerName, attacker.energy);
           } else {
             const isHeadToHead = (seg === target.segments[0]);
             if (isHeadToHead) {
@@ -180,10 +203,12 @@ function checkCollisions() {
               if (attacker.energy <= 0) {
                 if (attacker.isPlayer) gameState.killedBy = { id: target.id, energy: prevEnergy, color: target.color };
                 attacker.alive = false;
+                recordDeath(attacker, `Snake ${target.id}`, 0);
               }
               if (target.energy <= 0) {
                 if (target.isPlayer) gameState.killedBy = { id: attacker.id, energy: prevEnergy, color: attacker.color };
                 target.alive = false;
+                recordDeath(target, `Snake ${attacker.id}`, 0);
               }
             }
           }
@@ -258,6 +283,7 @@ function gameLoop(timestamp) {
           if (!s.alive) continue;
           if (!gameState.gameMap.isWalkable(s.head.floor, s.head.col, s.head.row)) {
             s.alive = false;
+            recordDeath(s, 'Zone', 0);
           }
         }
       }
@@ -311,6 +337,19 @@ function gameLoop(timestamp) {
     renderer.drawZoneWarning(gameState.zoneInset, gameState.zoneTick);
     renderer.drawBountyGlow(snakes, gameState.eventManager.getBountyId());
     renderer.drawEventBanner(gameState.eventManager.currentEvent);
+    // Death animations
+    for (let i = gameState.deathAnims.length - 1; i >= 0; i--) {
+      const anim = gameState.deathAnims[i];
+      renderer.drawDeathAnim(anim);
+      anim.frame++;
+      if (anim.frame >= CONFIG.DEATH_ANIM_FRAMES) {
+        gameState.deathAnims.splice(i, 1);
+      }
+    }
+    // Kill feed
+    const now = Date.now();
+    gameState.killFeed = gameState.killFeed.filter(e => now - e.time < CONFIG.KILL_FEED_DURATION_MS);
+    renderer.drawKillFeed(gameState.killFeed);
     renderer.drawControlsHint(Date.now() - gameState.startTime);
 
     if (phase === 'paused') {
