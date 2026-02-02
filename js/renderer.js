@@ -75,8 +75,12 @@ export class Renderer {
     }
   }
 
-  drawSnake(snake, playerEnergy) {
+  drawSnake(snake, playerEnergy, graceActive = false) {
     const cs = CONFIG.CELL_SIZE;
+
+    if (graceActive && snake.isPlayer) {
+      this.ctx.globalAlpha = Date.now() % 400 < 200 ? 0.3 : 1.0;
+    }
 
     // Determine display color based on relative energy to player
     let bodyColor, headColor;
@@ -107,5 +111,27 @@ export class Renderer {
     const text = String(snake.energy);
     this.ctx.font = text.length >= 3 ? 'bold 7px monospace' : 'bold 9px monospace';
     this.ctx.fillText(text, origin.x + head.col * cs + 2, origin.y + head.row * cs + 12);
+
+    if (graceActive && snake.isPlayer) {
+      this.ctx.globalAlpha = 1.0;
+    }
+  }
+
+  drawControlsHint(elapsed) {
+    if (elapsed >= CONFIG.CONTROLS_HINT_MS) return;
+    const remaining = CONFIG.CONTROLS_HINT_MS - elapsed;
+    const alpha = remaining < 1000 ? remaining / 1000 : 1;
+    this.ctx.save();
+    this.ctx.globalAlpha = alpha * 0.7;
+    const text = 'WASD/Arrows: move | Space: pause';
+    this.ctx.font = '12px monospace';
+    const tw = this.ctx.measureText(text).width;
+    const x = this.canvas.width / 2 - tw / 2 - 10;
+    const y = this.canvas.height - 30;
+    this.ctx.fillStyle = '#000';
+    this.ctx.fillRect(x, y - 14, tw + 20, 22);
+    this.ctx.fillStyle = '#fff';
+    this.ctx.fillText(text, x + 10, y + 2);
+    this.ctx.restore();
   }
 }

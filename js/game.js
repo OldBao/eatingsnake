@@ -42,6 +42,8 @@ function initGame(smartCount) {
     player,
     snakes,
     killedBy: null,
+    graceTicks: CONFIG.GRACE_PERIOD_TICKS,
+    startTime: Date.now(),
   };
 }
 
@@ -124,12 +126,14 @@ document.addEventListener('keydown', (e) => {
 
 function checkCollisions() {
   const { snakes } = gameState;
+  const graceActive = gameState.graceTicks > 0;
   for (const attacker of snakes) {
     if (!attacker.alive) continue;
     const head = attacker.head;
 
     for (const target of snakes) {
       if (target === attacker || !target.alive) continue;
+      if (graceActive && (attacker.isPlayer || target.isPlayer)) continue;
 
       for (const seg of target.segments) {
         if (seg.floor === head.floor && seg.col === head.col && seg.row === head.row) {
@@ -194,6 +198,7 @@ function gameLoop(timestamp) {
       }
       snake.move(gameMap);
     }
+    if (gameState.graceTicks > 0) gameState.graceTicks--;
     checkCollisions();
     const state = checkGameState();
     if (state === 'lost') {
@@ -224,10 +229,12 @@ function gameLoop(timestamp) {
       }
     }
     renderer.drawStairs(gameMap.stairs);
+    const graceActive = gameState.graceTicks > 0;
     for (const snake of snakes) {
-      if (snake.alive) renderer.drawSnake(snake, player.energy);
+      if (snake.alive) renderer.drawSnake(snake, player.energy, graceActive);
     }
     renderer.drawHUD(player.energy, snakes.filter(s => s.alive).length);
+    renderer.drawControlsHint(Date.now() - gameState.startTime);
 
     if (phase === 'paused') {
       renderer.ctx.fillStyle = 'rgba(0,0,0,0.5)';

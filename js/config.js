@@ -13,4 +13,6 @@ export const CONFIG = {
   TOTAL_SNAKES: 10,
   STAIR_COUNT: 3,
   DOWNSTAIRS_PENALTY: 0.5,
+  GRACE_PERIOD_TICKS: 24,   // 3 seconds at TICK_RATE=8
+  CONTROLS_HINT_MS: 5000,   // show controls for 5 seconds
 };
