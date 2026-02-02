@@ -15,4 +15,12 @@ export const CONFIG = {
   DOWNSTAIRS_PENALTY: 0.5,
   GRACE_PERIOD_TICKS: 24,   // 3 seconds at TICK_RATE=8
   CONTROLS_HINT_MS: 5000,   // show controls for 5 seconds
+  ITEM_MAX_COUNT: 5,
+  ITEM_RESPAWN_TICKS: 6,       // ~0.75 seconds at tick rate 8
+  ITEM_FOOD_ENERGY_MIN: 15,
+  ITEM_FOOD_ENERGY_MAX: 25,
+  ITEM_FOOD_WEIGHT: 6,
+  ITEM_SPEED_WEIGHT: 2,
+  ITEM_SHIELD_WEIGHT: 1,
+  ITEM_BOMB_WEIGHT: 1,
 };

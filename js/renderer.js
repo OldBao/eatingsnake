@@ -117,6 +117,70 @@ export class Renderer {
     }
   }
 
+  drawItems(items) {
+    const cs = CONFIG.CELL_SIZE;
+    for (const item of items) {
+      const origin = this.getFloorOrigin(item.floor);
+      const cx = origin.x + item.col * cs + cs / 2;
+      const cy = origin.y + item.row * cs + cs / 2;
+      const r = cs * 0.3;
+
+      // Glow effect
+      this.ctx.globalAlpha = 0.3;
+      this.ctx.beginPath();
+      this.ctx.arc(cx, cy, r + 2, 0, Math.PI * 2);
+      this.ctx.fillStyle = item.type === 'food' ? '#6bcb77' :
+                           item.type === 'speed' ? '#ffd93d' :
+                           item.type === 'shield' ? '#38bdf8' : '#ff6b6b';
+      this.ctx.fill();
+      this.ctx.globalAlpha = 1;
+
+      if (item.type === 'food') {
+        this.ctx.beginPath();
+        this.ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        this.ctx.fillStyle = '#6bcb77';
+        this.ctx.fill();
+      } else if (item.type === 'speed') {
+        // Lightning bolt shape
+        this.ctx.fillStyle = '#ffd93d';
+        this.ctx.beginPath();
+        this.ctx.moveTo(cx - 2, cy - r);
+        this.ctx.lineTo(cx + 3, cy - 1);
+        this.ctx.lineTo(cx, cy);
+        this.ctx.lineTo(cx + 2, cy + r);
+        this.ctx.lineTo(cx - 3, cy + 1);
+        this.ctx.lineTo(cx, cy);
+        this.ctx.closePath();
+        this.ctx.fill();
+      } else if (item.type === 'shield') {
+        // Diamond shape
+        this.ctx.fillStyle = '#38bdf8';
+        this.ctx.beginPath();
+        this.ctx.moveTo(cx, cy - r);
+        this.ctx.lineTo(cx + r, cy);
+        this.ctx.lineTo(cx, cy + r);
+        this.ctx.lineTo(cx - r, cy);
+        this.ctx.closePath();
+        this.ctx.fill();
+      } else if (item.type === 'bomb') {
+        // Red circle with lines
+        this.ctx.beginPath();
+        this.ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        this.ctx.fillStyle = '#ff6b6b';
+        this.ctx.fill();
+        this.ctx.strokeStyle = '#ff6b6b';
+        this.ctx.lineWidth = 1;
+        for (let a = 0; a < 4; a++) {
+          const angle = (a / 4) * Math.PI * 2;
+          this.ctx.beginPath();
+          this.ctx.moveTo(cx + Math.cos(angle) * r, cy + Math.sin(angle) * r);
+          this.ctx.lineTo(cx + Math.cos(angle) * (r + 3), cy + Math.sin(angle) * (r + 3));
+          this.ctx.stroke();
+        }
+      }
+    }
+  }
+
   drawControlsHint(elapsed) {
     if (elapsed >= CONFIG.CONTROLS_HINT_MS) return;
     const remaining = CONFIG.CONTROLS_HINT_MS - elapsed;

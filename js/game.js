@@ -5,6 +5,7 @@ import { GameMap, CELL } from './map.js';
 import { Snake, DIR } from './snake.js';
 import { updateAI } from './ai.js';
 import { setupUI, showEndScreen } from './ui.js';
+import { ItemManager } from './items.js';
 
 const canvas = document.getElementById('game');
 const renderer = new Renderer(canvas);
@@ -36,6 +37,9 @@ function initGame(smartCount) {
   const aiSnakes = spawnAISnakes(gameMap, player, smartCount);
   const snakes = [player, ...aiSnakes];
 
+  const itemManager = new ItemManager();
+  itemManager.initItems(gameMap, snakes, CONFIG.ITEM_MAX_COUNT);
+
   gameState = {
     phase: 'playing',
     gameMap,
@@ -44,6 +48,7 @@ function initGame(smartCount) {
     killedBy: null,
     graceTicks: CONFIG.GRACE_PERIOD_TICKS,
     startTime: Date.now(),
+    itemManager,
   };
 }
 
@@ -200,6 +205,14 @@ function gameLoop(timestamp) {
     }
     if (gameState.graceTicks > 0) gameState.graceTicks--;
     checkCollisions();
+    const collected = gameState.itemManager.checkCollection(gameState.snakes);
+    for (const { snake, item } of collected) {
+      if (item.type === 'food') {
+        snake.energy += item.value;
+      }
+      // other item types handled in later tasks
+    }
+    gameState.itemManager.update(gameState.gameMap, gameState.snakes, null);
     const state = checkGameState();
     if (state === 'lost') {
       gameState.phase = 'lost';
@@ -229,6 +242,7 @@ function gameLoop(timestamp) {
       }
     }
     renderer.drawStairs(gameMap.stairs);
+    renderer.drawItems(gameState.itemManager.items);
     const graceActive = gameState.graceTicks > 0;
     for (const snake of snakes) {
       if (snake.alive) renderer.drawSnake(snake, player.energy, graceActive);
