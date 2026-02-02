@@ -63,7 +63,7 @@ function bfs(startFloor, startCol, startRow, targetFloor, targetCol, targetRow, 
   return null;
 }
 
-export function smartAI(snake, gameMap, allSnakes) {
+export function smartAI(snake, gameMap, allSnakes, items) {
   const head = snake.head;
   const alive = allSnakes.filter(s => s !== snake && s.alive);
 
@@ -104,13 +104,31 @@ export function smartAI(snake, gameMap, allSnakes) {
     }
   }
 
+  // Seek nearest food item if no prey nearby
+  if (items && items.length > 0) {
+    const foods = items.filter(it => it.type === 'food');
+    if (foods.length > 0) {
+      foods.sort((a, b) => {
+        const da = Math.abs(a.col - head.col) + Math.abs(a.row - head.row) + (a.floor !== head.floor ? 30 : 0);
+        const db = Math.abs(b.col - head.col) + Math.abs(b.row - head.row) + (b.floor !== head.floor ? 30 : 0);
+        return da - db;
+      });
+      const target = foods[0];
+      const dir = bfs(head.floor, head.col, head.row, target.floor, target.col, target.row, gameMap);
+      if (dir && !isOpposite(dir, snake.direction)) {
+        snake.setDirection(dir);
+        return;
+      }
+    }
+  }
+
   // Fallback to dumb behavior
   dumbAI(snake, gameMap, allSnakes);
 }
 
-export function updateAI(snake, gameMap, allSnakes) {
+export function updateAI(snake, gameMap, allSnakes, items) {
   if (snake.aiType === 'smart') {
-    smartAI(snake, gameMap, allSnakes);
+    smartAI(snake, gameMap, allSnakes, items);
   } else {
     dumbAI(snake, gameMap, allSnakes);
   }

@@ -203,7 +203,7 @@ function gameLoop(timestamp) {
     lastTick = timestamp;
     for (const snake of snakes) {
       if (!snake.isPlayer && snake.alive) {
-        updateAI(snake, gameMap, snakes);
+        updateAI(snake, gameMap, snakes, gameState.itemManager.items);
       }
       snake.move(gameMap);
     }
