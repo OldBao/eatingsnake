@@ -75,4 +75,25 @@ export class GameMap {
     const cell = this.getCell(floor, col, row);
     return cell !== CELL.WALL;
   }
+
+  shrinkZone(currentInset) {
+    const row = currentInset;
+    const col = currentInset;
+    const maxRow = CONFIG.GRID_ROWS - 1 - currentInset;
+    const maxCol = CONFIG.GRID_COLS - 1 - currentInset;
+    for (let f = 0; f < 2; f++) {
+      for (let c = col; c <= maxCol; c++) {
+        this.floors[f][row][c] = CELL.WALL;
+        this.floors[f][maxRow][c] = CELL.WALL;
+      }
+      for (let r = row; r <= maxRow; r++) {
+        this.floors[f][r][col] = CELL.WALL;
+        this.floors[f][r][maxCol] = CELL.WALL;
+      }
+    }
+    // Remove stairs that are now inside walls
+    this.stairs = this.stairs.filter(s =>
+      s.col > col && s.col < maxCol && s.row > row && s.row < maxRow
+    );
+  }
 }

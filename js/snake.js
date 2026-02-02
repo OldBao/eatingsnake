@@ -18,6 +18,9 @@ export class Snake {
     this.alive = true;
     this.direction = direction;
     this.nextDirection = direction;
+    this.ability = null;       // { type: 'speed'|'shield', usesLeft, cooldown, duration }
+    this.shieldActive = false;
+    this.frozen = 0;           // ticks remaining frozen
 
     const segCount = this.calcSegmentCount();
     this.segments = [];
@@ -46,6 +49,7 @@ export class Snake {
 
   move(gameMap) {
     if (!this.alive) return;
+    if (this.frozen > 0) return;
 
     this.direction = this.nextDirection;
     const head = this.head;
@@ -92,5 +96,47 @@ export class Snake {
   headAt(floor, col, row) {
     const h = this.head;
     return h.floor === floor && h.col === col && h.row === row;
+  }
+
+  activateDash(gameMap) {
+    if (!this.ability || this.ability.type !== 'speed') return false;
+    if (this.ability.cooldown > 0 || this.ability.usesLeft <= 0) return false;
+    for (let i = 0; i < CONFIG.ABILITY_DASH_DISTANCE; i++) {
+      const head = this.head;
+      let nf = head.floor, nc = head.col + this.direction.col, nr = head.row + this.direction.row;
+      const stair = gameMap.getStairAt(nf, nc, nr);
+      if (stair) { nf = stair.targetFloor; nc = stair.targetCol; nr = stair.targetRow; }
+      if (!gameMap.isWalkable(nf, nc, nr)) break;
+      this.segments.unshift({ floor: nf, col: nc, row: nr });
+    }
+    this.ability.usesLeft--;
+    this.ability.cooldown = CONFIG.ABILITY_DASH_COOLDOWN_TICKS;
+    if (this.ability.usesLeft <= 0) this.ability = null;
+    return true;
+  }
+
+  activateShield() {
+    if (!this.ability || this.ability.type !== 'shield') return false;
+    if (this.energy < CONFIG.ABILITY_SHIELD_COST) return false;
+    this.energy -= CONFIG.ABILITY_SHIELD_COST;
+    this.shieldActive = true;
+    this.ability = { ...this.ability, duration: CONFIG.ABILITY_SHIELD_DURATION_TICKS };
+    return true;
+  }
+
+  tickAbility() {
+    if (this.ability && this.ability.cooldown > 0) this.ability.cooldown--;
+    if (this.ability && this.ability.type === 'speed') {
+      this.ability.duration--;
+      if (this.ability.duration <= 0) this.ability = null;
+    }
+    if (this.shieldActive && this.ability) {
+      this.ability.duration--;
+      if (this.ability.duration <= 0) {
+        this.shieldActive = false;
+        this.ability = null;
+      }
+    }
+    if (this.frozen > 0) this.frozen--;
   }
 }

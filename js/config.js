@@ -13,4 +13,41 @@ export const CONFIG = {
   TOTAL_SNAKES: 10,
   STAIR_COUNT: 3,
   DOWNSTAIRS_PENALTY: 0.5,
+  GRACE_PERIOD_TICKS: 24,   // 3 seconds at TICK_RATE=8
+  CONTROLS_HINT_MS: 5000,   // show controls for 5 seconds
+  ITEM_MAX_COUNT: 5,
+  ITEM_RESPAWN_TICKS: 6,       // ~0.75 seconds at tick rate 8
+  ITEM_FOOD_ENERGY_MIN: 15,
+  ITEM_FOOD_ENERGY_MAX: 25,
+  ITEM_FOOD_WEIGHT: 6,
+  ITEM_SPEED_WEIGHT: 2,
+  ITEM_SHIELD_WEIGHT: 1,
+  ITEM_BOMB_WEIGHT: 1,
+  ABILITY_DASH_DISTANCE: 3,
+  ABILITY_DASH_COOLDOWN_TICKS: 24,  // 3 seconds
+  ABILITY_DASH_DURATION_TICKS: 120, // 15 seconds
+  ABILITY_DASH_MAX_USES: 3,
+  ABILITY_SHIELD_DURATION_TICKS: 16, // 2 seconds
+  ABILITY_SHIELD_COST: 30,
+  ABILITY_BOMB_RADIUS: 4,
+  ABILITY_BOMB_DAMAGE: 0.25,        // 25% energy loss
+  POISON_ZONE_COUNT: 2,
+  POISON_ZONE_SIZE: 3,
+  POISON_DAMAGE_PER_TICK: 5,
+  POISON_DURATION_TICKS: 96,       // ~12 seconds at tick rate 8
+  TRAP_COUNT: 3,
+  TRAP_FREEZE_TICKS: 2,
+  EVENT_INTERVAL_TICKS_MIN: 240,  // 30 seconds at tick rate 8
+  EVENT_INTERVAL_TICKS_MAX: 360,  // 45 seconds
+  EVENT_ENERGY_STORM_TICKS: 80,   // 10 seconds
+  EVENT_PREDATOR_FRENZY_TICKS: 80,
+  EVENT_STAIR_COLLAPSE_TICKS: 120, // 15 seconds
+  EVENT_BOUNTY_HUNT_TICKS: 160,    // 20 seconds
+  ZONE_GRACE_TICKS: 480,           // 60 seconds before shrinking starts
+  ZONE_SHRINK_INTERVAL_TICKS: 120, // 15 seconds between shrinks
+  ZONE_MIN_SIZE: 15,               // stop shrinking at 15x15
+  ZONE_WARNING_TICKS: 16,          // 2-second warning pulse before shrink
+  KILL_FEED_MAX: 5,
+  KILL_FEED_DURATION_MS: 3000,
+  DEATH_ANIM_FRAMES: 8,
 };
